@@ -1,0 +1,39 @@
+﻿# Python packages for the whole project (pipeline + models + app).
+# Versions are the ones I tested on 2026-12-02 (Python 3.13 on Windows).
+
+# --- data ---
+polars==1.36.1
+pyarrow==23.0.0
+pandas==2.2.3
+numpy==2.4.0
+openpyxl==3.1.5            # read the NAICS Excel file
+requests==2.32.5
+python-dotenv==1.2.1
+
+# --- data engineering ---
+duckdb==2.0.1              # the warehouse (star schema) and the meta database
+pandera[polars]==0.36.0    # data quality checks
+prefect==3.7.2             # orchestration (the pipeline DAG)
+starlette==0.48.0          # pinned: works with BOTH Prefect 3.7 and Shiny 1.9
+fastapi==0.117.1           # pinned for the same reason
+
+# --- machine learning ---
+scikit-learn==1.8.0
+xgboost==3.2.0
+scipy==1.16.3
+shap==0.54.1
+statsmodels
+joblib==1.5.3
+
+# --- plots ---
+matplotlib==3.10.8
+plotnine
+plotly
+
+# --- web app ---
+shiny==1.9.0
+shinychat==0.7.2
+anthropic                  # optional: the assistant uses Claude only if ANTHROPIC_API_KEY is set
+
+# --- tests ---
+pytest==9.0.2

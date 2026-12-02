@@ -1,0 +1,27 @@
+# Secrets: NEVER in git
+.env
+
+# Python and tools
+.venv/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
+*.log
+
+# Data: rebuilt by the pipeline (src/pipeline.py), too big for git
+data/bronze/*
+data/silver/*
+data/gold/*
+data/meta/*
+!data/**/.gitkeep
+*.duckdb
+*.part
+
+# Models: rebuilt by the pipeline
+models/*.joblib
+models/*.pkl
+
+# The deploy folder is rebuilt by src/build_deploy.py; its big files stay out of git
+deploy/data/
+deploy/models/

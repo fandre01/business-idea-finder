@@ -1,0 +1,32 @@
+# docker-compose.yml - run the whole project with ONE command:
+#
+#     docker compose up --build
+#
+# 1. "pipeline" runs first: ingest -> clean -> checks -> models -> warehouse.
+#    It writes into ./data and ./models on MY disk (volumes), so the results stay after it stops.
+# 2. "app" starts ONLY if the pipeline finished with success. Then open http://localhost:8000
+#
+# The Census key comes from the .env file (it is never copied into the image).
+
+services:
+  pipeline:
+    build: .
+    image: business-finder
+    command: ["python", "src/pipeline.py"]
+    env_file: .env
+    volumes:
+      - ./data:/project/data
+      - ./models:/project/models
+      - ./reports:/project/reports
+
+  app:
+    image: business-finder
+    command: ["shiny", "run", "app/app.py", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/project/data:ro       # ro = read-only: the app can never change the data
+      - ./models:/project/models:ro
+    depends_on:
+      pipeline:
+        condition: service_completed_successfully

@@ -1,0 +1,74 @@
+{
+  "risk_model": {
+    "question": "chance an SBA 7(a) loan is charged off within 7 years",
+    "rows": 478951,
+    "train_years": "2010-2016",
+    "test_years": "2017-2019",
+    "test_rows": 155941,
+    "test_failure_rate": 0.0643,
+    "trees": 215,
+    "leakage_note": "loan length removed: with it XGBoost ROC-AUC was 0.935 (too good, leaked)",
+    "monotone_constraint": "risk can only go down as the loan gets bigger (matches the data)",
+    "results": {
+      "1. Base rate (baseline)": {
+        "roc_auc": 0.5,
+        "pr_auc": 0.0643,
+        "brier": 0.06025,
+        "log_loss": 0.23961
+      },
+      "2. Industry average": {
+        "roc_auc": 0.588,
+        "pr_auc": 0.0825,
+        "brier": 0.0599,
+        "log_loss": 0.24482
+      },
+      "3. Logistic regression": {
+        "roc_auc": 0.6412,
+        "pr_auc": 0.0978,
+        "brier": 0.05941,
+        "log_loss": 0.23173
+      },
+      "4. XGBoost": {
+        "roc_auc": 0.6474,
+        "pr_auc": 0.1006,
+        "brier": 0.05941,
+        "log_loss": 0.23182,
+        "top_10pct_lift": 1.85
+      }
+    }
+  },
+  "gap_model": {
+    "question": "expected number of businesses per county and idea",
+    "rows": 512146,
+    "counties": 3142,
+    "ideas": 163,
+    "validation": "5 folds split by state (out-of-fold)",
+    "poisson_deviance": {
+      "xgboost": 4.2847,
+      "per_person_baseline": 6.0102,
+      "average_guess": 70.8517
+    },
+    "deviance_explained": {
+      "xgboost": 0.9395,
+      "per_person_baseline": 0.9152
+    },
+    "log_scale_correlation": 0.9249
+  },
+  "county_clusters": {
+    "k": 4,
+    "silhouette_by_k": {
+      "3": 0.2372,
+      "4": 0.2029,
+      "5": 0.1894,
+      "6": 0.199,
+      "7": 0.193,
+      "8": 0.1734
+    },
+    "names": {
+      "0": "High rent, very educated",
+      "1": "Small population, older people",
+      "2": "Big population, younger people",
+      "3": "More poverty, low income"
+    }
+  }
+}

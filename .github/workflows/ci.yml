@@ -1,0 +1,30 @@
+# GitHub Actions: CONTINUOUS INTEGRATION (CI).
+# Every time I push code, GitHub starts a clean computer, installs my packages, checks that
+# every Python file can be read, and runs all the tests. A red X on GitHub = something broke.
+# (Tests that need the 600 MB of real data are SKIPPED here; the others use small fake data.)
+
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install packages
+        run: pip install -r requirements.txt
+
+      - name: Check that every file compiles
+        run: python -m compileall -q src app tests
+
+      - name: Run the tests
+        run: pytest -q

@@ -1,0 +1,10 @@
+# Files Docker must NOT copy into the image (secrets, big data, caches)
+.env
+.git/
+data/
+models/
+deploy/
+reports/
+__pycache__/
+*.pyc
+.pytest_cache/
