@@ -34,6 +34,8 @@ REQUIREMENTS = """\
 # (The Claude package is NOT here: the free assistant does not need it.)
 shiny==1.9.0
 shinychat==0.7.2
+starlette==0.48.0
+uvicorn==0.40.0
 polars==1.36.1
 pandas==2.2.3
 pyarrow==23.0.0
@@ -49,14 +51,22 @@ joblib==1.5.3
 DOCKERFILE = """\
 # Recipe to run the app on a server (used by Hugging Face Spaces).
 FROM python:3.12-slim
-WORKDIR /app
+
+# Hugging Face runs the app as user number 1000. I make that user, so the app never
+# runs as the all-powerful "root" user (safer).
+RUN useradd -m -u 1000 user
+USER user
+ENV HOME=/home/user \\
+    PATH=/home/user/.local/bin:$PATH \\
+    MPLCONFIGDIR=/tmp/matplotlib
+WORKDIR /home/user/app
 
 # Install the packages first (Docker keeps this step in memory, so rebuilds are fast)
-COPY requirements.txt .
+COPY --chown=user requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Then copy the app
-COPY . .
+COPY --chown=user . .
 
 # Hugging Face expects the app on port 7860
 EXPOSE 7860
@@ -78,6 +88,7 @@ colorTo: green
 sdk: docker
 app_port: 7860
 pinned: false
+short_description: Find a business idea that fits your skills, and where to open it
 ---
 
 # Business Idea & Location Finder

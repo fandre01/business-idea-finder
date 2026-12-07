@@ -59,6 +59,9 @@ STATE_CODES = dict(engine.sql("""
 IDEA_CHOICES = dict(engine.ideas.sort("title").select("naics4", "title").iter_rows())
 
 BLUE, RED, GREY, GREEN = "#2874a6", "#c0392b", "#95a5a6", "#27ae60"
+
+# Two cards side by side on a big screen, one under the other on a phone or small window
+SIDE_BY_SIDE = {"sm": [12, 12], "xl": [6, 6]}
 PART_COLORS = {"fit": "#2874a6", "safety": "#27ae60", "opportunity": "#e67e22", "growth": "#8e44ad"}
 
 CHAT_GREETING = (
@@ -138,6 +141,7 @@ finder_tab = ui.nav_panel(
             width=340,
         ),
         ui.tags.style(".shiny-data-grid td, .shiny-data-grid th { white-space: nowrap !important; }"),
+        ui.output_ui("welcome"),
         ui.output_ui("finder_boxes"),
         ui.card(
             ui.card_header("Your top 10 business ideas (click a row to see the deep dive)"),
@@ -185,7 +189,7 @@ deep_tab = ui.nav_panel(
                     ui.output_plot("shap_plot", height="330px")),
             ui.card(ui.card_header("What if I borrow more or less?"),
                     ui.output_plot("what_if_plot", height="330px")),
-            col_widths=[6, 6],
+            col_widths=SIDE_BY_SIDE,
         ),
         ui.card(ui.card_header(ui.output_text("counties_title", inline=True)),
                 ui.output_data_frame("gap_counties")),
@@ -242,7 +246,7 @@ pipeline_tab = ui.nav_panel(
                      "fails (with it, ROC-AUC was a fake 0.935).", class_="small text-muted")),
         ui.card(ui.card_header("Calibration: when the model says X%, how many really failed?"),
                 ui.output_plot("calibration_plot", height="300px")),
-        col_widths=[6, 6],
+        col_widths=SIDE_BY_SIDE,
     ),
     ui.layout_columns(
         ui.card(ui.card_header("Model 2 - Market gap (Poisson count regression)"),
@@ -251,7 +255,7 @@ pipeline_tab = ui.nav_panel(
                      "its state (5 folds).", class_="small text-muted")),
         ui.card(ui.card_header("Model 3 - County success (regression), tested on unseen states"),
                 ui.output_data_frame("success_scores")),
-        col_widths=[6, 6],
+        col_widths=SIDE_BY_SIDE,
     ),
     ui.card(ui.card_header("Last pipeline run (Prefect): every step and its time"),
             ui.output_data_frame("runs_table")),
@@ -260,7 +264,7 @@ pipeline_tab = ui.nav_panel(
                 ui.output_data_frame("dq_table")),
         ui.card(ui.card_header("Load log: what data I have, and when it arrived (bronze layer)"),
                 ui.output_data_frame("load_table")),
-        col_widths=[6, 6],
+        col_widths=SIDE_BY_SIDE,
     ),
     ui.card(ui.card_header("The warehouse: a star schema in DuckDB"),
             ui.layout_columns(
@@ -276,13 +280,63 @@ pipeline_tab = ui.nav_panel(
                     "county or industry that does not exist.",
                     style="font-size: 12px;"),
                 ui.output_data_frame("table_sizes"),
-                col_widths=[7, 5],
+                col_widths={"sm": [12, 12], "lg": [7, 5]},
             )),
 )
 
+# --- About: for visitors who open the public link for the first time ---
+about_tab = ui.nav_panel(
+    "About",
+    ui.layout_columns(
+        ui.card(
+            ui.card_header("What is this app?"),
+            ui.p("Many people want to start a business but have no passion area. This app helps them find "
+                 "a business IDEA that fits their skills, is safer, has room in the market and is growing, "
+                 "and shows WHERE it is missing. It uses public government data and machine learning."),
+            ui.tags.b("How to use it (2 minutes)"),
+            ui.tags.ol(
+                ui.tags.li("Idea Finder: choose your state (and a county, if you want)."),
+                ui.tags.li("Rate your skills from 1 to 5. Be honest."),
+                ui.tags.li("Set your money plan: loan size, jobs, new start or buying a business."),
+                ui.tags.li("Click an idea in your top 10 to see why it has that risk, what happens if you "
+                           "borrow more or less, and which counties are missing this business."),
+            ),
+        ),
+        ui.card(
+            ui.card_header("What is inside"),
+            ui.tags.ul(
+                ui.tags.li(ui.tags.b("Data: "), "478,951 SBA small business loans (2010-2019), U.S. Census "
+                           "(CBP, BDS, ACS, and PUMS with 1.55 million workers), BLS job growth and O*NET skills."),
+                ui.tags.li(ui.tags.b("Pipeline: "), "bronze, silver and gold layers, 73 data quality checks, "
+                           "Prefect and a DuckDB star schema."),
+                ui.tags.li(ui.tags.b("Models: "), "XGBoost loan risk (tested on 2017-2019 loans it never saw), "
+                           "a Poisson market gap model, skill match (cosine similarity) and k-means county types."),
+                ui.tags.li(ui.tags.b("Explanations: "), "SHAP shows what pushes YOUR risk up or down."),
+            ),
+        ),
+        col_widths=SIDE_BY_SIDE,
+    ),
+    ui.card(
+        ui.card_header("Please read: what this app can NOT do"),
+        ui.tags.ul(
+            ui.tags.li("It is a starting point for research, not financial or legal advice."),
+            ui.tags.li("SBA data only has businesses that GOT a loan. The patterns are related, not causes."),
+            ui.tags.li("The risk model ranks ideas (ROC-AUC 0.65). It can not say if ONE business will fail."),
+            ui.tags.li("No race, sex or age data is used. The app does not save your answers."),
+        ),
+    ),
+    ui.p("Senior project by Fabrice Andre, data science student, Brigham Young University-Idaho (Fall 2026). "
+         "Advisor: J. Hathaway.", class_="text-muted small"),
+)
+
 app_ui = ui.page_navbar(
-    finder_tab, deep_tab, counties_tab, chat_tab, pipeline_tab,
+    finder_tab, deep_tab, counties_tab, chat_tab, pipeline_tab, about_tab,
     id="tabs", title="Business Idea & Location Finder",
+    window_title="Business Idea & Location Finder",
+    navbar_options=ui.navbar_options(bg="#14213D", theme="dark"),
+    footer=ui.div("Educational project, not financial advice. Data: U.S. Small Business Administration, "
+                  "U.S. Census Bureau, Bureau of Labor Statistics, O*NET.",
+                  class_="text-muted small text-center py-3"),
 )
 
 
@@ -333,6 +387,19 @@ def server(input, output, session):
 
     # ================= Tab 1: Idea Finder =================
     @render.ui
+    def welcome():
+        """A 'start here' hint for new visitors, until they move the skill sliders."""
+        if len(set(profile()["skills"].values())) > 1:
+            return None
+        return ui.div(
+            ui.tags.b("Start here: "),
+            "move the skill sliders in the side panel (1 = weak, 5 = strong). On a phone, tap › at the "
+            "top to open it. Right now all your skills are the same, so every idea gets Fit 50. Then open "
+            "'3. Your money plan' and set your loan. Your top 10 changes every time you change an answer.",
+            class_="alert alert-info", role="status",
+        )
+
+    @render.ui
     def finder_boxes():
         table = top10()
         if table.height == 0:
@@ -345,7 +412,7 @@ def server(input, output, session):
             ui.value_box("Your predicted risk (7 years)", f"{best['risk']:.1f}%",
                          f"{best['risk_vs_average']:.1f}x the average SBA loan"),
             ui.value_box("Skill fit", f"{best['fit']:.0f} / 100", f"Searching in {place}"),
-            col_widths=[6, 3, 3],
+            col_widths={"sm": [12, 6, 6], "xl": [6, 3, 3]},
         )
 
     @render.data_frame
@@ -361,6 +428,8 @@ def server(input, output, session):
             pl.col("opportunity").round(0).cast(pl.Int64).alias("Opportunity"),
             pl.col("growth").round(0).cast(pl.Int64).alias("Growth"),
             pl.col("median_startup_loan").map_elements(money, return_dtype=pl.Utf8).alias("Typical start loan"),
+            pl.when(pl.col("budget_ok")).then(pl.lit("yes")).otherwise(pl.lit("needs more"))
+            .alias("My loan is enough?"),
             (pl.col("self_employed_share") * 100).round(0).cast(pl.Int64).alias("Owners (%)"),
         )
         return render.DataGrid(shown.to_pandas(), width="100%", height="auto", selection_mode="row")
@@ -429,7 +498,7 @@ def server(input, output, session):
                          f"Typical jobs: {row['median_jobs']:.0f}"),
             ui.value_box("Run by owners", f"{row['self_employed_share'] * 100:.0f}%",
                          "of workers in this industry are self-employed"),
-            col_widths=[3, 3, 3, 3],
+            col_widths={"sm": [6, 6, 6, 6], "xl": [3, 3, 3, 3]},
         )
 
     @render.plot

@@ -6,6 +6,7 @@ colorTo: green
 sdk: docker
 app_port: 7860
 pinned: false
+short_description: Find a business idea that fits your skills, and where to open it
 ---
 
 # Business Idea & Location Finder

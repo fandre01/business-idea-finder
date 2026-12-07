@@ -2,6 +2,8 @@
 # (The Claude package is NOT here: the free assistant does not need it.)
 shiny==1.9.0
 shinychat==0.7.2
+starlette==0.48.0
+uvicorn==0.40.0
 polars==1.36.1
 pandas==2.2.3
 pyarrow==23.0.0
