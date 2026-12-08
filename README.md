@@ -2,6 +2,8 @@
 
 **Author:** Fabrice Andre | **School:** BYU-Idaho | **Major:** Data Science | **Senior project**
 
+**Try the live app:** https://01a256b1-dcb9-1ca9-8970-c2afd1b7b0ac.share.connect.posit.cloud (free hosting on Posit Connect Cloud; if it was sleeping, wait about 1 minute)
+
 > Many people want to start a business but have **no specific passion**. This project helps them
 > find a business idea that **fits their skills**, has a **lower risk of failure**, has **room in the
 > market**, and is **growing** — using 7 public data sources, a real data pipeline, and live machine learning.
