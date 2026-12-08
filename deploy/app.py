@@ -89,6 +89,16 @@ def short_title(title, length=48):
     return title if len(title) <= length else title[: length - 1].rstrip(" ,") + "…"
 
 
+# Charts get a simpler layout on a phone: shorter labels, legend on top, horizontal bars.
+NARROW_PX = 520
+
+
+def is_narrow(session, output_id):
+    """True when this chart is drawn in a small box (a phone, or a very small window)."""
+    width = session.clientdata.output_width(output_id)
+    return width is not None and width < NARROW_PX
+
+
 # ---------------------------------------------------------------------------
 # 2. THE PAGE
 # ---------------------------------------------------------------------------
@@ -461,9 +471,12 @@ def server(input, output, session):
         if table.height == 0:
             ax.axis("off")
             return fig
+        narrow = is_narrow(session, "score_parts")
         weights = profile()["weights"]
         total = sum(weights.values()) or 1
-        names = [short_title(t, 45) for t in table["title"].to_list()][::-1]
+        # On a phone: rank + a short name (the table above has the full names)
+        names = [f"{i}. {short_title(t, 16)}" if narrow else short_title(t, 45)
+                 for i, t in enumerate(table["title"].to_list(), start=1)][::-1]
         left = np.zeros(len(names))
         for part, color in PART_COLORS.items():
             values = (table[part].to_numpy() * weights[part] / total)[::-1]
@@ -472,8 +485,11 @@ def server(input, output, session):
         for i, v in enumerate(left):
             ax.text(v + 0.5, i, f"{v:.0f}", va="center", fontsize=8)
         ax.set_xlim(0, 100)
-        ax.set_xlabel("Final score (each color = one part, after your weights)")
-        ax.legend(loc="lower right", fontsize=8)
+        ax.set_xlabel("Final score (0-100)" if narrow else "Final score (each color = one part, after your weights)")
+        # Legend above the chart, so it never covers a bar (Shiny uses "tight" layout, which makes room for it)
+        # (on a phone: 2 rows, lined up with the right edge so nothing is cut)
+        ax.legend(loc="lower right" if narrow else "lower center", bbox_to_anchor=(1.0 if narrow else 0.5, 1.0),
+                  ncol=2 if narrow else 4, fontsize=8, frameon=False, handlelength=1.2, columnspacing=0.8)
         ax.tick_params(axis="y", labelsize=8)
         return fig
 
@@ -503,13 +519,21 @@ def server(input, output, session):
 
     @render.plot
     def shap_plot():
+        narrow = is_narrow(session, "shap_plot")
         shap = engine.explain_risk(profile(), input.idea()).head(8)
         fig, ax = plt.subplots(layout="constrained")
         values = shap["push"].to_list()[::-1]
-        ax.barh(shap["factor"].to_list()[::-1], values, color=[RED if v > 0 else BLUE for v in values])
+        factors = shap["factor"].to_list()[::-1]
+        if narrow:  # "Industry (its past failure rate)" -> "Industry"
+            factors = [f.split(" (")[0] for f in factors]
+        ax.barh(factors, values, color=[RED if v > 0 else BLUE for v in values])
         ax.axvline(0, color="black", linewidth=0.8)
-        ax.set_xlabel("<- lowers risk    raises risk ->\n(log-odds, the model's inner scale)", fontsize=9)
-        ax.tick_params(axis="y", labelsize=9)
+        ax.xaxis.set_major_locator(plt.MaxNLocator(4 if narrow else 6))
+        if narrow:
+            ax.set_xlabel("<- lowers risk | raises risk ->\n(log-odds)", fontsize=8)
+        else:
+            ax.set_xlabel("<- lowers risk    raises risk ->\n(log-odds, the model's inner scale)", fontsize=9)
+        ax.tick_params(axis="both", labelsize=8 if narrow else 9)
         return fig
 
     @render.plot
@@ -521,10 +545,14 @@ def server(input, output, session):
         loan = profile()["loan_amount"]
         ax.axvline(loan, color=RED, linestyle=":", label=f"your loan ({money(loan)})")
         ax.set_xscale("log")
-        ax.set_xlabel("Loan size ($, log scale)")
+        # Plain money labels ($10k, $100k, $1M) instead of 10^4, 10^5, 10^6
+        ax.xaxis.set_major_formatter(plt.FuncFormatter(
+            lambda v, _: f"${v / 1e6:.0f}M" if v >= 1e6 else f"${v / 1e3:.0f}k"))
+        ax.set_xlabel("Loan size (log scale)")
         ax.set_ylabel("Predicted risk (%)")
         ax.set_ylim(bottom=0)
         ax.legend(fontsize=8)
+        ax.tick_params(axis="both", labelsize=8 if is_narrow(session, "what_if_plot") else 10)
         return fig
 
     @render.text
@@ -556,12 +584,23 @@ def server(input, output, session):
         user = user - user.mean()
         x = np.arange(len(GROUPS))
         fig, ax = plt.subplots(layout="constrained")
+        if is_narrow(session, "skills_plot"):
+            # Phone: horizontal bars, so the 8 skill names are written one under the other
+            y = x[::-1]
+            ax.barh(y + 0.2, idea_z, height=0.4, color=GREY, label="This idea needs")
+            ax.barh(y - 0.2, user, height=0.4, color=BLUE, label="You")
+            ax.axvline(0, color="black", linewidth=0.8)
+            ax.set_yticks(y, [g.replace(" (hands-on)", "") for g in GROUPS], fontsize=8)
+            ax.tick_params(axis="x", labelsize=8)
+            ax.legend(loc="lower right", bbox_to_anchor=(1.0, 1.0), ncol=2, fontsize=8, frameon=False,
+                      handlelength=1.2, columnspacing=0.8)
+            return fig
         ax.bar(x - 0.2, idea_z, width=0.4, color=GREY, label="This idea needs (vs other ideas)")
         ax.bar(x + 0.2, user, width=0.4, color=BLUE, label="You (vs your own average)")
         ax.axhline(0, color="black", linewidth=0.8)
         ax.set_xticks(x, [g.replace(" (hands-on)", "\n(hands-on)").replace(" and ", " &\n") for g in GROUPS],
                       fontsize=8)
-        ax.legend(fontsize=8)
+        ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, fontsize=8, frameon=False)
         return fig
 
     # ================= Tab 3: Find counties (original tool) =================
@@ -613,11 +652,17 @@ def server(input, output, session):
         column = "actual_percentile" if input.rank_by() == "actual" else "predicted_percentile"
         names = rows["county_name"].str.split(", ").list.first().to_list()
         values = rows[column].to_list()
+        narrow = is_narrow(session, "chart")
+        if narrow:  # "Twin Falls County" -> "Twin Falls"
+            names = [n.removesuffix(" County") for n in names]
         ax.barh(names[::-1], values[::-1], color=BLUE)
-        ax.set_xlim(0, 100)
-        ax.set_xlabel("Better than X% of U.S. counties for this industry")
+        ax.set_xlim(0, 110)
+        ax.set_xticks([0, 25, 50, 75, 100])
+        ax.set_xlabel("Better than X% of U.S. counties\nfor this industry" if narrow
+                      else "Better than X% of U.S. counties for this industry", fontsize=9 if narrow else 10)
         for i, v in enumerate(values[::-1]):
-            ax.text(v + 1, i, f"{int(v)}", va="center", fontsize=9)
+            ax.text(v + 1, i, f"{int(v)}", va="center", fontsize=8 if narrow else 9)
+        ax.tick_params(axis="both", labelsize=8 if narrow else 10)
         return fig
 
     # ================= Tab 4: the assistant =================
