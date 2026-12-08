@@ -22,6 +22,6 @@ data/meta/*
 models/*.joblib
 models/*.pkl
 
-# The deploy folder is rebuilt by src/build_deploy.py; its big files stay out of git
-deploy/data/
-deploy/models/
+# The deploy folder is rebuilt by src/build_deploy.py.
+# Its data and model files ARE in git, because Posit Connect Cloud runs the app from GitHub.
+!deploy/data/gold/warehouse.duckdb
